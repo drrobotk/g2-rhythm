@@ -223,7 +223,7 @@ if (process.env.SHOTS) { // phone page with demo data, for the docs
 
 // 12. widget switches and live walk tracking
 await fresh(); await open(`${TODAY}T10:10:00`)
-check('widget is off by default and shares nothing', !(await raw('rhythm.w.state')))
+check('live widget is off by default and shares nothing', !(await raw('rhythm.w.state')))
 await pg.check('#widget'); await wait(600)
 const shared = await get('rhythm.w.state')
 check('switching it on writes the shared state', shared?.v === 1 && shared.n === 5 && shared.blocks.length === 11, JSON.stringify(shared)?.slice(0, 200))
@@ -238,6 +238,38 @@ await at(51.502); await at(51.5021, 300); await at(51.504); await wait(500)
 check('the distance counts up by itself', (await caps()).left.includes('445 m'), flat((await caps()).left))
 await mock({ fix: fix(51.506) }); await menu(/Walk: finish/)
 check('finishing saves it and stops the updates', (await get('rhythm.history.v1'))[TODAY].walkM > 600 && await pg.evaluate(() => window.__calls.some((c) => c[0] === 'stopAppLocationUpdates')))
+
+// 13. public widget values, written by the release build
+await fresh(); await pg.goto(`${release.url}index.html`); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('rhythm.intro.v1', '1') }); await pg.goto('about:blank'); await pg.goto(`${release.url}index.html`); await wait(1800)
+const saved = () => pg.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('rhythm.w.')).map(([k, v]) => [k.slice(9), v])))
+let w = await saved()
+check('the release build saves every widget value', ['next', 'stats', 'timer', 'list', 'long', 'heatlabel', 'asof', 'ring', 'heat'].every((k) => k in w) && w.ring.length > 200 && w.heat.length > 200, Object.keys(w).join())
+await pg.check('#demo'); await wait(900); w = await saved()
+check('demo values are labelled', ['next', 'stats', 'list', 'asof'].every((k) => w[k].startsWith('DEMO')), w.asof)
+if (process.env.SHOTS) fs.writeFileSync(path.join(process.env.SHOTS, 'widget-values.json'), JSON.stringify(w))
+
+// 14. ring and temple tags, battery saver, wearing, menus per screen, no coordinates kept
+await fresh(); await open(`${TODAY}T10:10:00`)
+for (const [src, tag] of [[1, '[R]'], [2, '[Ring]'], [3, '[L]']]) { await event(DOWN, { eventSource: src }, 700); check(`input tag ${tag}`, (await caps()).hint.includes(tag), (await caps()).hint) }
+const device = async (d) => { await pg.evaluate((d) => window.EvenAppBridge.handleGlassesStatusChanged({ sn: 'x', connectType: 'connected', ...d }), d); await wait(900) }
+await device({ batteryLevel: 9, isCharging: false, isWearing: true })
+check('low battery turns on battery saver', (await caps()).right.includes('Battery saver'), flat((await caps()).right))
+await device({ batteryLevel: 80, isWearing: true }); check('and off again', !(await caps()).right.includes('Battery saver'))
+await chip('break'); await event(DOWN, {}, 500); await event(TAP, {}, 1200)
+await device({ isWearing: false }); const paused = (await caps()).left
+await wait(2500); check('taking the glasses off pauses the exercise', (await caps()).left === paused && (await caps()).hint.includes('Tap: start'), flat((await caps()).left) + ' / ' + (await caps()).hint)
+await device({ isWearing: true }); await wait(1500); check('putting them on resumes it', (await caps()).hint.includes('Tap: pause'), (await caps()).hint)
+await event(DBL, {}, 500)
+const wanted = { day: 'Start morning', morning: 'Skip step', focus: 'Switch focus/rest', break: 'Eyes', habits: 'Walk: start', evening: 'Next page', insights: 'Breathe now' }
+for (const [screen, item] of Object.entries(wanted)) {
+  if (screen !== 'day') await chip(screen)
+  await wait(400); check(`menu on ${screen}`, (await labels()).some((x) => x.startsWith(item)) && (await labels()).length <= 10, (await labels()).join(', '))
+  if (screen !== 'day') await event(DBL, {}, 500)
+}
+await chip('habits'); await mock({ fix: fix(51.5123) }); await menu(/Walk: start/); await mock({ fix: fix(51.5183) }); await menu(/Walk: finish/)
+await pg.check('#sun'); await wait(900)
+const everything = await pg.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k.startsWith('rhythm.'))))
+check('after a walk and sunrise, no coordinates are stored', !/51\.51|-0\.1[,}\]]|"lat"|"lon"/.test(everything), everything.match(/.{0,40}(51\.51|"lat").{0,40}/)?.[0])
 
 // 11. release bundle ignores test hooks
 await fresh(); await pg.goto(`${release.url}index.html`); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('rhythm.intro.v1', '1') })

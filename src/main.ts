@@ -4,8 +4,8 @@ declare const __WIDGET__: boolean
 import { waitForEvenAppBridge, OsEventTypeList as Ev, ImuReportPace, StartUpPageCreateResult, AudioInputSource, AppLocationAccuracy, type EvenAppBridge } from '@evenrealities/even_hub_sdk'
 import * as m from './model.ts'
 import { createStore, timeout } from './store.ts'
-import { widgetState } from './widget.ts'
-import { render, quantise, breath, brkSecs, CHIPS, MODES, VEC, EYES_S, HOLD_S, CARDS, BREATHE, type View, type Brk } from './render.ts'
+import { widgetState, widgetValues } from './widget.ts'
+import { render, quantise, ring, heat, breath, brkSecs, CHIPS, MODES, VEC, EYES_S, HOLD_S, CARDS, BREATHE, type View, type Brk } from './render.ts'
 import { captions } from './captions.ts'
 import { initPhone } from './phone.ts'
 import { newBreath, hear, sunTimes, metres } from './sensors.ts'
@@ -13,6 +13,7 @@ import { newBreath, hear, sunTimes, metres } from './sensors.ts'
 // Accelerometer axes are undocumented: flip or swap here after a real-glasses check.
 const IMU = { lr: { axis: 'x' as 'x' | 'y' | 'z', sign: 1 }, ud: { axis: 'y' as 'x' | 'y' | 'z', sign: 1 }, full: 0.5 }
 const K = { settings: 'rhythm.settings.v1', history: 'rhythm.history.v1', demo: 'rhythm.demo.v1', timer: 'rhythm.timer.v1', sun: 'rhythm.sun.v1', walk: 'rhythm.walk.v1', meta: 'rhythm.meta.v1', intro: 'rhythm.intro.v1', shared: 'rhythm.w.state' }
+const WIDGET_KEYS = ['next', 'stats', 'timer', 'list', 'long', 'heatlabel', 'asof', 'ring', 'heat'].map((n) => `rhythm.w.${n}`)
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/London'
 
 // Test hooks exist only in a VITE_RHYTHM_TEST=1 build. The release build compiles them away.
@@ -64,9 +65,24 @@ function save() {
     await store.write(K.sun, sun ? JSON.stringify(sun) : '')
     await store.write(K.walk, walk ? JSON.stringify(walk) : '')
     // Empty unless the widget is switched on, so nothing is sent otherwise.
-    await store.write(K.shared, __WIDGET__ && settings.widget ? widgetState(settings, day(), hist(), meta, timer, now(), zone()) : '')
+    if (__WIDGET__) await store.write(K.shared, settings.widget ? widgetState(settings, day(), hist(), meta, timer, now(), zone()) : '')
+    else await saveWidget()
   }).catch((e) => trouble(`Saving failed: ${String(e)}`))
   return saving
+}
+// ---- public widget: finished texts and two small pictures, saved on the phone ----
+function picture(w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h
+  const c = cv.getContext('2d', { willReadFrequently: true })!
+  c.fillStyle = '#000'; c.fillRect(0, 0, w, h); paint(c); quantise(c, w, h)
+  return cv.toDataURL('image/png').split(',')[1]
+}
+async function saveWidget() {
+  const d = day(), values: Record<string, string> = widgetValues(settings, d, hist(), meta, timer, now())
+  const pct = m.completion(settings, d)
+  values.ring = picture(100, 100, (c) => { ring(c, 50, 50, 42, pct / 100, 10); c.fillStyle = '#fff'; c.font = '800 24px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(`${pct}%`, 50, 52) })
+  values.heat = picture(232, 136, (c) => heat(c, settings, hist(), today(), 2, 2))
+  for (const [k, v] of Object.entries(values)) await store.write(`rhythm.w.${k}`, v)
 }
 function trouble(text: string) { problem = text; console.warn(text); preview() }
 async function load() {
@@ -111,7 +127,7 @@ async function resetAll() {
   ui = freshUi(); note = unseen = walkNote = problem = ''; noteUntil = confirmReset = 0
   m.setHour12(m.uses12h(settings.clock, country))
   store.unlock()
-  for (const k of Object.values(K)) await store.write(`${k}.bak`, '')
+  for (const k of [...Object.values(K), ...WIDGET_KEYS]) await store.write(`${k}.bak`, '')
   await store.write(K.intro, '1')
   await save(); draw()
 }

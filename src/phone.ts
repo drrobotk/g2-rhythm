@@ -76,7 +76,7 @@ export function initPhone(api: Api) {
   }
   const toggle = $<HTMLInputElement>('demo'), sunBox = $<HTMLInputElement>('sun')
   const WIDGET = ['widget', 'alertTimer', 'alertBlocks', 'alertHabits'] as const
-  $('widgetbox').hidden = !__WIDGET__
+  $('widgetbox').hidden = !__WIDGET__; $('widgetinfo').hidden = __WIDGET__
   for (const key of WIDGET) $<HTMLInputElement>(key).onchange = () => { const on = $<HTMLInputElement>(key).checked; draft[key] = on; api.apply({ ...api.settings(), [key]: on }); note(key === 'widget' && on ? 'Widget on. Add Rhythm to your Dashboard in the Even app.' : 'Saved.') }
   const sync = () => {
     for (const key of WIDGET) { $<HTMLInputElement>(key).checked = api.settings()[key]; if (key !== 'widget') $<HTMLInputElement>(key).disabled = !api.settings().widget }

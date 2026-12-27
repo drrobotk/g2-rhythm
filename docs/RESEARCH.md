@@ -12,6 +12,7 @@
 ## Not used
 
 - Native list containers, menu sub-items or tick states, small-tile animation bursts, and the ring as a separate primary control. Earlier drafts mentioned some of these; the app does not do them.
+- Two widget paths: values bound from the app's saved settings with a static `{}` endpoint (public build), or a self-hosted server (live values and notifications). The networking guide says the `network` whitelist governs WebView requests and widget fetches use the native layer; it is declared anyway.
 - Camera and photo album (nothing in a routine needs them) and the phone microphone (the glasses one is the one near your breath).
 
 ## Choices

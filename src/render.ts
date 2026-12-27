@@ -207,7 +207,7 @@ export function breath(secs: number) {
   return { phase, frac, cycle: Math.floor(secs / len), left: Math.ceil([BREATHE.in, BREATHE.in + BREATHE.hold, len][phase] - t) }
 }
 
-function heat(c: C, s: m.Settings, h: m.History, today: string, x: number, y: number) { // bigger square = more habits
+export function heat(c: C, s: m.Settings, h: m.History, today: string, x: number, y: number) { // bigger square = more habits
   const [yy, mm, dd] = today.split('-').map(Number), dow = (new Date(yy, mm - 1, dd, 12).getDay() + 6) % 7
   for (let w = 0; w < 12; w++) for (let d = 0; d < 7; d++) {
     const back = (11 - w) * 7 + dow - d

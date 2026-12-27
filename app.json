@@ -7,6 +7,7 @@
   "min_sdk_version": "0.0.16",
   "entrypoint": "index.html",
   "permissions": [
+    { "name": "network", "desc": "Dashboard widget only: the Even app polls a static file that receives nothing.", "whitelist": ["https://drrobotk.github.io"] },
     { "name": "g2-microphone", "desc": "Optional: hears your out-breath during the breathing exercise. Nothing is recorded or sent." },
     { "name": "location", "desc": "Optional: sunrise time and live walk distance. Coordinates are never sent; a walk keeps its last point until you finish it." }
   ],
