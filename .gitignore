@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-test/
+out/
+.state/
+shots/
+.v*/
+*.ehpk

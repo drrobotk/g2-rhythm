@@ -1,0 +1,46 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rhythm</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;padding:18px 18px 96px;font:15px/1.45 system-ui,sans-serif;background:#080a0c;color:#e8ece9;max-width:560px;margin-inline:auto}
+h1{margin:0;font-size:24px}h2{font-size:14px;color:#a7b0ac;margin:26px 0 8px}h3{font-size:13px;margin:14px 0 4px}p{color:#a7b0ac;font-size:13px}
+.lens{background:#000;border:1px solid #1d2320;border-radius:16px;padding:10px;margin:8px 0;color:#5cff9d}canvas{width:100%;display:block;filter:brightness(.95) sepia(1) hue-rotate(75deg) saturate(6)}
+.cap{display:flex;justify-content:space-between;gap:10px;white-space:pre-line;font-size:13px;min-height:58px}#hint{font-size:12px;opacity:.85}
+input,select,button,textarea{font:inherit;color:inherit;background:#12161a;border:1px solid #2d363c;border-radius:10px;padding:9px;min-width:0;max-width:100%}
+input[type=checkbox]{width:20px;height:20px;padding:0;vertical-align:-4px}
+label span{display:block;font-size:12px;color:#a7b0ac}
+.line{display:flex;flex-wrap:wrap;gap:6px;align-items:end;border:1px solid #1b2126;border-radius:12px;padding:8px;margin-bottom:8px}
+.line .text{flex:1 0 100%}.line .text input{width:100%}.line .time input{width:124px}.line .number input{width:84px}.line .acts{margin-left:auto;display:flex;gap:4px}.line .acts button{min-width:40px}
+.option{display:block;margin-bottom:8px}.option input,.option select{width:200px}.check{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;gap:8px;margin:10px 0}.check span{font-size:14px;color:#e8ece9}
+button{cursor:pointer}button.ghost{background:none}textarea{width:100%;height:80px;font-size:12px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#0d1013;border-top:1px solid #252c31;padding:8px 18px 10px}#bar div{max-width:524px;margin:auto;display:flex;gap:8px;flex-wrap:wrap}#save{flex:1;background:#5cff9d;color:#04120a;font-weight:700;border:0}#note{flex:1 0 100%;margin:0;min-height:19px}
+#banner,#problem{background:#3a2d05;border:1px solid #8a6d10;color:#ffd866;padding:9px 12px;border-radius:10px;margin-top:10px}table{border-collapse:collapse;font-size:13px;color:#a7b0ac;width:100%}td{padding:4px 0;vertical-align:top}td:first-child{width:92px;color:#e8ece9}
+</style></head><body>
+<h1>Rhythm</h1><p>Your whole day on your glasses. No account, no server, no tracking.</p>
+<div id="problem" hidden></div>
+<div id="banner" hidden>DEMO DATA is showing. It is made up and kept apart from your own history.</div>
+<h2 id="previewname">Glasses preview</h2><select id="screen" aria-label="Preview screen"></select>
+<div class="lens"><canvas id="lens" width="576" height="144" aria-label="Glasses preview"></canvas><div class="cap"><div id="left"></div><div id="right"></div></div><div id="hint"></div></div>
+<h2>Day blocks</h2><div id="blocks"></div><button class="ghost" id="add-blocks">Add block</button>
+<h2>Morning steps</h2><div id="steps"></div><button class="ghost" id="add-steps">Add step</button>
+<h2>Habits</h2><div id="habits"></div><button class="ghost" id="add-habits">Add habit</button>
+<h2>Focus presets</h2><div id="presets"></div><button class="ghost" id="add-presets">Add preset</button>
+<h2>Options</h2><div id="options"></div>
+<h2>Switches and data (these apply at once)</h2>
+<label><input type="checkbox" id="sun"> Show sunrise (one location fix a day; only the times are kept)</label><br>
+<label><input type="checkbox" id="demo"> Demo mode (8 weeks of made-up history)</label>
+<p><button class="ghost" id="cleardemo">Clear demo data</button> <button class="ghost" id="restore">Restore skipped blocks</button> <button class="ghost" id="reset">Reset all data</button></p>
+<h3>Backup</h3><p><button class="ghost" id="export">Export backup</button> <button class="ghost" id="import">Restore from box</button></p><textarea id="backup" aria-label="Backup text"></textarea>
+<h2>Gestures</h2><table>
+<tr><td>Everywhere</td><td>Double tap goes back to Day (on Day it asks to exit). Tap then hold opens a menu for the screen you are on</td></tr>
+<tr><td>Intro</td><td>Tap or swipe down for the next card, swipe up for the previous one, double tap to skip</td></tr>
+<tr><td>Day</td><td>Swipe to choose, tap to open, hold to skip the next block (undo in the menu)</td></tr>
+<tr><td>Morning</td><td>Tap to start and finish a step, hold to skip, swipe up to undo. When done: tap for Day, hold to restart</td></tr>
+<tr><td>Focus</td><td>Tap to start, pause or resume. Before starting: swipe picks a length, hold switches focus or rest. While running: hold ends early</td></tr>
+<tr><td>Break</td><td>Tap to start or pause (in a stretch, tap skips a direction). Hold for the next exercise. Swipe changes exercise, except in breathing, where it turns breath listening on or off</td></tr>
+<tr><td>Habits</td><td>Swipe to move, tap to tick, hold for the calendar (tap returns)</td></tr>
+<tr><td>Evening</td><td>Swipe between today and tomorrow, tap to close the day, hold to reopen it</td></tr>
+<tr><td>Insights</td><td>Swipe between trends and each habit, tap for Day</td></tr></table>
+<p>A day counts towards your streak when at least half your habits are ticked. The R1 ring works like the temple pad.</p>
+<h2>Honest limits</h2><p>Timers stay correct after you leave, but no alert can sound while the app is closed. Motion stretches need the glasses' motion sensor; without it you get a timed guided version. Gestures and sensors have been tested in Even's simulator, not yet on real glasses.</p>
+<h2>Privacy</h2><p>Your routine and history stay in the Even app's storage on this phone. Location is used only for sunrise times and for walks you start; while a walk runs, your last marked point is stored and it is deleted when you finish or cancel. Breath listening measures loudness and discards the sound. Your first name from your Even profile is used for the greeting and is not stored. Rhythm makes no network requests of its own.</p>
+<p id="version"></p>
+<div id="bar"><div><p id="note" role="status"></p><button id="save">Save routine</button><button class="ghost" id="undo" hidden>Undo remove</button></div></div>
+<script type="module" src="/src/main.ts"></script></body></html>
