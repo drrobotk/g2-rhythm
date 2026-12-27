@@ -11,7 +11,7 @@ The Daily Utility challenge (Routines track) took entries from 7 to 20 December 
 - **Name:** Rhythm
 - **Package:** com.kayani.rhythm, version 1.4.0, needs Even app 2.5.0 or later
 - **Language:** English
-- **Tagline:** Your whole day on your glasses, re-planned when you are late.
+- **Tagline:** Your day on your glasses, re-planned when late.
 - **Description:**
 
   Rhythm keeps your day in view. See what is next on an arc of your day, run your morning step by step (start late and the remaining steps are trimmed so you still finish on time), focus with a timer that survives leaving the app, take a guided neck, eye or breathing break, tick habits, and close the day with a simple review. Edit everything on the phone. No account. A Dashboard widget shows your day from what the app saved on your phone.
