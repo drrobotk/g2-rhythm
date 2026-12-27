@@ -114,3 +114,9 @@ python3 tests/sim_walk.py all            # official simulator; Linux needs xvfb-
 ## Licence
 
 MIT, see [LICENSE](LICENSE). Third-party notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Submission notes are in [docs/SUBMISSION.md](docs/SUBMISSION.md) and design notes in [docs/RESEARCH.md](docs/RESEARCH.md).
+
+## Widget render
+
+A layout render from values the app saved, not a device screenshot.
+
+![Widget Card and Expanded renders](docs/img/widget-render.png)

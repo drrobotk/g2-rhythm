@@ -243,6 +243,7 @@ check('finishing saves it and stops the updates', (await get('rhythm.history.v1'
 await fresh(); await pg.goto(`${release.url}index.html`); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('rhythm.intro.v1', '1') }); await pg.goto('about:blank'); await pg.goto(`${release.url}index.html`); await wait(1800)
 const saved = () => pg.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('rhythm.w.')).map(([k, v]) => [k.slice(9), v])))
 let w = await saved()
+if (process.env.SHOTS) fs.writeFileSync(path.join(process.env.SHOTS, 'widget-values-normal.json'), JSON.stringify(w))
 check('the release build saves every widget value', ['next', 'stats', 'timer', 'list', 'long', 'heatlabel', 'asof', 'ring', 'heat'].every((k) => k in w) && w.ring.length > 200 && w.heat.length > 200, Object.keys(w).join())
 await pg.check('#demo'); await wait(900); w = await saved()
 check('demo values are labelled', ['next', 'stats', 'list', 'asof'].every((k) => w[k].startsWith('DEMO')), w.asof)

@@ -18,7 +18,7 @@ export function widgetValues(s: m.Settings, day: m.Day, hist: m.History, meta: m
   const at = (b: m.Block) => `${m.clockMins(m.minsOf(b.time))} ${b.label}`
   const list = (n: number) => { const from = x.list.findIndex((b) => b === (x.now ?? x.next)); return (from < 0 ? [] : x.list.slice(from, from + n)).map((b) => tag + at(b)).join('\n') || `${tag}Nothing else today` }
   return {
-    next: `${tag}${x.now ? `Now ${x.now.label}` : dow}\n${tag}${x.next ? `Next ${at(x.next)}` : 'Day complete'}`,
+    next: `${tag}${x.now ? `At ${m.clock(now)}: ${x.now.label}` : dow}\n${tag}${x.next ? `Then ${at(x.next)}` : 'Day complete'}`,
     stats: `${tag}${dow} habits ${m.habitsDone(s, day)}/${s.habits.length}\n${tag}Streak ${m.streaks(s, hist, m.dateKey(now), meta).current} days`,
     timer: `${tag}${timer.state === 'run' ? `${timer.mode === 'rest' ? 'Rest' : 'Focus'} ends ${m.clock(timer.endAt)}` : `${dow} focus ${day.focus} min`}`,
     list: list(3), long: list(5), heatlabel: `${tag}Habits, 12 weeks`,
