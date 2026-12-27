@@ -1,0 +1,11 @@
+#!/bin/sh
+# Rhythm widget server: start|stop|restart|status
+D=$(cd "$(dirname "$0")" && pwd); S=g2-rhythm; mkdir -p "$D/.state"
+case "$1" in
+  start) screen -ls | grep -q "\.$S[[:space:]]" && { echo "already running"; exit 0; }
+    screen -dmS $S sh -c "while :; do nice -n 10 node $D/server.ts >> $D/.state/server.log 2>&1; sleep 5; done"; echo started;;
+  stop) screen -S $S -X quit; echo stopped;;
+  restart) "$0" stop; sleep 1; "$0" start;;
+  status) screen -ls | grep "\.$S[[:space:]]" || echo "not running";;
+  *) echo "usage: $0 start|stop|restart|status"; exit 2;;
+esac

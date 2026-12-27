@@ -1,10 +1,10 @@
-# Rhythm 1.3.0 for Even G2
+# Rhythm 1.4.0 for Even G2
 
 Your whole day on the glasses: morning sequence, focus timer, breaks, habits, wind-down and insights.
 
 **One line:** one rhythm for the whole day, visible at a glance, and it re-plans when you are late.
 
-No account, no server, no access key. The app makes no network requests of its own.
+No account and no access key. The app itself needs no server. The optional dashboard widget and alerts use a small server that you run.
 
 > **Status:** tested in Even's official simulator and in headless Chromium with a stand-in bridge. **Not yet tried on real glasses.** See [What is unproven](#what-is-unproven).
 
@@ -22,6 +22,20 @@ Simulator screenshots with demo data; the captions say DEMO.
 - **Habits:** one-tap ticks, seven-day bars, 12-week calendar, optional walk distance.
 - **Evening:** today in four rings, tomorrow's first blocks, close the day.
 - **Insights:** 14 days of focus and habits, change on the week before, rate and run for each habit.
+
+## Dashboard widget and alerts (optional)
+
+- **Widget:** a Card with now and next, habits, streak, a progress ring and the focus timer; the Expanded view adds the next three blocks and a day bar.
+- **Alerts:** focus or rest finished, a day block starting, and an evening reminder if the streak is at risk. Each is a switch on the phone page. They work with the app closed and can be up to a minute late.
+
+Even fetches widgets and alerts over HTTPS, so this part needs `server/server.ts` (Node 24, no dependencies) behind HTTPS:
+
+```sh
+server/ctl start                                    # listens on 127.0.0.1:8882
+RHYTHM_WIDGET_URL=https://your.host npm run pack    # builds rhythm-widget.ehpk
+```
+
+Without that variable, `npm run pack` builds `rhythm.ehpk` with no widget, alerts or network permission. Install the widget build, switch **Widget** on in the phone page, then add Rhythm to the Dashboard and allow its notifications in the Even app.
 
 ## Gestures
 
@@ -55,7 +69,8 @@ Live preview of the glasses, editors for blocks, steps, habits and presets (pres
 Both are optional and unused until you ask.
 
 - **Microphone:** only while breathing with breath listening on. Loudness is measured and the sound is discarded.
-- **Location:** sunrise time (one fix a day; only the times are kept) and walks you start. While a walk runs, your last marked point is stored; it is deleted when you finish or cancel. Distance is straight lines between the points you mark, so it under-reads a winding route.
+- **Location:** sunrise time (one fix a day; only the times are kept) and walks you start. While a walk runs, location updates are read, the distance counts up and your last point is stored; it is deleted when you finish or cancel. Updates may pause while the phone is locked, which under-reads the distance.
+- **Widget (off by default):** when on, block names and times, habit count, streak, focus minutes and timer end go to your widget server, which keeps the latest copy per device for up to 30 days.
 - Your routine and history stay in the Even app's storage. Your first name from your Even profile is used in the greeting and is not stored.
 
 ## What is unproven
@@ -64,7 +79,7 @@ Both are optional and unused until you ask.
 - On tap-then-hold, the first tap may also reach the screen before the menu opens. Every tap action can be undone.
 - Motion axes and units are undocumented. If the stretch dot moves the wrong way, change `IMU` at the top of `src/main.ts`.
 - Microphone, location and walk distance have only been exercised with stand-in data.
-- No alert can sound while the app is closed; a finished timer is credited when you reopen it.
+- The widget and alerts have been tested against the server only, not inside the Even app. Without them, a finished timer is credited when you reopen the app.
 
 ## Build and test
 

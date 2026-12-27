@@ -1,4 +1,4 @@
-# Design notes, as built (1.3.0)
+# Design notes, as built (1.4.0)
 
 ## Platform facts used (SDK 0.0.16, simulator 0.9.5)
 
@@ -7,12 +7,12 @@
 - Gestures: tap, double tap, swipe up, swipe down and hold. The R1 ring produces the same events.
 - The context menu is flat: no sub-menus or tick marks in this SDK, so state is written into the labels. It opens on tap then hold.
 - Menu open and close arrive as foreground enter and exit events, so an exit that follows a menu opening is not treated as leaving the app.
-- There is no background alert for a closed app. Timers are stored as end times.
+- Widgets and notifications are fetched over HTTPS by the Even app, so they work with the plugin closed (docs/build/widgets and notifications, 05/12/2026). Timers are stored as end times.
 
 ## Not used
 
 - Native list containers, menu sub-items or tick states, small-tile animation bursts, and the ring as a separate primary control. Earlier drafts mentioned some of these; the app does not do them.
-- A dashboard widget: it needs a developer-run web endpoint, which this app does not have. Removed in 1.3.0.
+- Camera and photo album (nothing in a routine needs them) and the phone microphone (the glasses one is the one near your breath).
 
 ## Choices
 

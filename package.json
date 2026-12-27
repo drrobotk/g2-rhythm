@@ -1,7 +1,7 @@
 {
   "name": "g2-rhythm",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Rhythm: your day, morning routine, focus timer, breaks and habits on Even G2 glasses.",
   "license": "MIT",
   "author": "Usman Kayani",
@@ -10,10 +10,10 @@
     "typecheck": "tsc --noEmit",
     "build": "vite build",
     "build:test": "VITE_RHYTHM_TEST=1 vite build --outDir dist-test",
-    "test": "node tests/model.test.ts && node tests/sensors.test.ts && node tests/fit.test.ts && node tests/hostile.test.ts",
-    "test:headless": "npm run build:test && node tests/headless.mjs",
+    "test": "node tests/model.test.ts && node tests/sensors.test.ts && node tests/fit.test.ts && node tests/hostile.test.ts && node tests/widget.test.ts",
+    "test:headless": "RHYTHM_WIDGET_URL=https://widget.example npm run build:test && node tests/headless.mjs",
     "check:dist": "node tests/dist_check.mjs",
-    "pack": "npm test && npm run typecheck && npm run build && npm run check:dist && evenhub pack app.json dist --sdk-ver 0.0.16 -o rhythm.ehpk"
+    "pack": "npm test && npm run typecheck && node scripts/pack.ts"
   },
   "dependencies": { "@evenrealities/even_hub_sdk": "0.0.16" },
   "devDependencies": { "@evenrealities/evenhub-cli": "0.3.2", "@evenrealities/evenhub-simulator": "0.9.5", "@evenrealities/pretext": "0.1.4", "@types/node": "^22.0.0", "playwright-core": "^1.50.0", "typescript": "^5.7.0", "vite": "^5.4.0" }

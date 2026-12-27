@@ -5,7 +5,7 @@ export type Habit = { id: string; label: string }
 export type Preset = { focus: number; rest: number }
 export type Settings = {
   blocks: Block[]; steps: Step[]; habits: Habit[]; presets: Preset[]; demo: boolean; sun: boolean; wake: string
-  clock: 'auto' | '12' | '24'; autoRest: boolean; walkTick: boolean; sessionGoal: number; focusGoal: number; streakGoal: number
+  clock: 'auto' | '12' | '24'; widget: boolean; alertTimer: boolean; alertBlocks: boolean; alertHabits: boolean; autoRest: boolean; walkTick: boolean; sessionGoal: number; focusGoal: number; streakGoal: number
 }
 // n and ok are a snapshot taken when the day was recorded, so later habit edits never rewrite history.
 export type Day = { skipped: string[]; done: string[]; missed: string[]; runStart?: number; stepStart?: number; finishedAt?: number; habits: string[]; n?: number; ok?: boolean; focus: number; sessions: number; breaks: number; closed: boolean; walkM?: number }
@@ -28,7 +28,7 @@ export const defaults = (): Settings => ({
   steps: [['Light', 5], ['Water', 3], ['Stretch', 10], ['Dress', 12], ['Plan top 3', 10]].map(([label, mins], i) => ({ id: 's' + i, label: label as string, mins: mins as number, icon: ICONS[i] })),
   habits: ['Water', 'Walk 20m', 'Stretch', 'Read', 'Phone away'].map((label, i) => ({ id: 'h' + i, label })),
   presets: [{ focus: 25, rest: 5 }, { focus: 50, rest: 10 }, { focus: 15, rest: 3 }],
-  demo: false, sun: false, wake: '07:00', clock: 'auto', autoRest: false, walkTick: true, sessionGoal: 4, focusGoal: 100, streakGoal: 7,
+  demo: false, sun: false, wake: '07:00', clock: 'auto', widget: false, alertTimer: true, alertBlocks: false, alertHabits: false, autoRest: false, walkTick: true, sessionGoal: 4, focusGoal: 100, streakGoal: 7,
 })
 export const emptyDay = (): Day => ({ skipped: [], done: [], missed: [], habits: [], focus: 0, sessions: 0, breaks: 0, closed: false })
 export const isEmptyDay = (d: Day) => !d.skipped.length && !d.done.length && !d.missed.length && !d.habits.length && !d.focus && !d.breaks && !d.closed && !d.walkM && !d.runStart && !d.stepStart
@@ -67,7 +67,7 @@ export function repairSettings(raw: unknown): Settings {
     habits: take<Habit>(r.habits, MAX.habits, (x) => cleanText(x.label) ? { id: id(x.id, 'h'), label: cleanText(x.label) } : null, d.habits),
     presets: take<Preset>(r.presets, MAX.presets, (x) => typeof x.focus === 'number' ? { focus: num(x.focus, 1, LIMIT.focus, 25), rest: num(x.rest, 1, LIMIT.rest, 5) } : null, d.presets),
     demo: r.demo === true, sun: r.sun === true, wake: validTime(r.wake) ? r.wake as string : d.wake,
-    clock: r.clock === '12' || r.clock === '24' ? r.clock : 'auto', autoRest: r.autoRest === true, walkTick: r.walkTick !== false,
+    clock: r.clock === '12' || r.clock === '24' ? r.clock : 'auto', widget: r.widget === true, alertTimer: r.alertTimer !== false, alertBlocks: r.alertBlocks === true, alertHabits: r.alertHabits === true, autoRest: r.autoRest === true, walkTick: r.walkTick !== false,
     sessionGoal: num(r.sessionGoal, 1, 12, 4), focusGoal: num(r.focusGoal, 10, 600, 100), streakGoal: num(r.streakGoal, 1, 100, 7),
   }
 }

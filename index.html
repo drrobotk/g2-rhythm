@@ -27,6 +27,12 @@ button{cursor:pointer}button.ghost{background:none}textarea{width:100%;height:80
 <label><input type="checkbox" id="sun"> Show sunrise (one location fix a day; only the times are kept)</label><br>
 <label><input type="checkbox" id="demo"> Demo mode (8 weeks of made-up history)</label>
 <p><button class="ghost" id="cleardemo">Clear demo data</button> <button class="ghost" id="restore">Restore skipped blocks</button> <button class="ghost" id="reset">Reset all data</button></p>
+<div id="widgetbox" hidden><h3>Dashboard widget and alerts</h3>
+<label><input type="checkbox" id="widget"> Widget on the glasses Dashboard</label><br>
+<label><input type="checkbox" id="alertTimer"> Alert when focus or rest ends</label><br>
+<label><input type="checkbox" id="alertBlocks"> Alert when a day block starts</label><br>
+<label><input type="checkbox" id="alertHabits"> Evening reminder if the streak is at risk</label>
+<p>When on, your block names and times, habit count, streak, focus minutes and timer end are sent to your widget server. Alerts also need Rhythm notifications allowed in the Even app, and can be up to a minute late.</p></div>
 <h3>Backup</h3><p><button class="ghost" id="export">Export backup</button> <button class="ghost" id="import">Restore from box</button></p><textarea id="backup" aria-label="Backup text"></textarea>
 <h2>Gestures</h2><table>
 <tr><td>Everywhere</td><td>Double tap goes back to Day (on Day it asks to exit). Tap then hold opens a menu for the screen you are on</td></tr>
@@ -39,7 +45,7 @@ button{cursor:pointer}button.ghost{background:none}textarea{width:100%;height:80
 <tr><td>Evening</td><td>Swipe between today and tomorrow, tap to close the day, hold to reopen it</td></tr>
 <tr><td>Insights</td><td>Swipe between trends and each habit, tap for Day</td></tr></table>
 <p>A day counts towards your streak when at least half your habits are ticked. The R1 ring works like the temple pad.</p>
-<h2>Honest limits</h2><p>Timers stay correct after you leave, but no alert can sound while the app is closed. Motion stretches need the glasses' motion sensor; without it you get a timed guided version. Gestures and sensors have been tested in Even's simulator, not yet on real glasses.</p>
+<h2>Honest limits</h2><p>Timers stay correct after you leave. Alerts while the app is closed need the widget to be set up. Motion stretches need the glasses' motion sensor; without it you get a timed guided version. Gestures and sensors have been tested in Even's simulator, not yet on real glasses.</p>
 <h2>Privacy</h2><p>Your routine and history stay in the Even app's storage on this phone. Location is used only for sunrise times and for walks you start; while a walk runs, your last marked point is stored and it is deleted when you finish or cancel. Breath listening measures loudness and discards the sound. Your first name from your Even profile is used for the greeting and is not stored. Rhythm makes no network requests of its own.</p>
 <p id="version"></p>
 <div id="bar"><div><p id="note" role="status"></p><button id="save">Save routine</button><button class="ghost" id="undo" hidden>Undo remove</button></div></div>

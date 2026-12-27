@@ -5,6 +5,7 @@ import { render, CHIPS, CHIP_NAMES, type View, type Screen } from './render.ts'
 import { captions } from './captions.ts'
 
 declare const __VERSION__: string
+declare const __WIDGET__: boolean
 type Api = { locateSun: () => Promise<string>; view: (o?: Partial<View>) => View; apply: (s: m.Settings) => void; setDemo: (on: boolean) => void; resetAll: () => Promise<void>; restoreSkipped: () => void; exportData: () => string; importData: (text: string) => string; settings: () => m.Settings; problem: () => string }
 type Field = { key: string; type: 'time' | 'text' | 'number' | 'icon'; name: string; max?: number }
 type ListId = 'blocks' | 'steps' | 'habits' | 'presets'
@@ -74,7 +75,11 @@ export function initPhone(api: Api) {
     draft.blocks = m.sorted(draft.blocks); api.apply(structuredClone({ ...draft, demo: api.settings().demo, sun: api.settings().sun })); draft = structuredClone(api.settings()); dirty = false; $('undo').hidden = true; editors(); note('Saved. The glasses use it now.')
   }
   const toggle = $<HTMLInputElement>('demo'), sunBox = $<HTMLInputElement>('sun')
+  const WIDGET = ['widget', 'alertTimer', 'alertBlocks', 'alertHabits'] as const
+  $('widgetbox').hidden = !__WIDGET__
+  for (const key of WIDGET) $<HTMLInputElement>(key).onchange = () => { const on = $<HTMLInputElement>(key).checked; draft[key] = on; api.apply({ ...api.settings(), [key]: on }); note(key === 'widget' && on ? 'Widget on. Add Rhythm to your Dashboard in the Even app.' : 'Saved.') }
   const sync = () => {
+    for (const key of WIDGET) { $<HTMLInputElement>(key).checked = api.settings()[key]; if (key !== 'widget') $<HTMLInputElement>(key).disabled = !api.settings().widget }
     toggle.checked = api.settings().demo; sunBox.checked = api.settings().sun; $('banner').hidden = !api.settings().demo
     $('previewname').textContent = api.settings().demo ? 'Glasses preview (DEMO data)' : 'Glasses preview'
     $('problem').textContent = api.problem(); $('problem').hidden = !api.problem()

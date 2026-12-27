@@ -1,8 +1,10 @@
 /// <reference types="vite/client" />
+declare const __WIDGET__: boolean
 // Glasses side: state, gestures, one serial send queue. Every duration comes from timestamps.
 import { waitForEvenAppBridge, OsEventTypeList as Ev, ImuReportPace, StartUpPageCreateResult, AudioInputSource, AppLocationAccuracy, type EvenAppBridge } from '@evenrealities/even_hub_sdk'
 import * as m from './model.ts'
 import { createStore, timeout } from './store.ts'
+import { widgetState } from './widget.ts'
 import { render, quantise, breath, brkSecs, CHIPS, MODES, VEC, EYES_S, HOLD_S, CARDS, BREATHE, type View, type Brk } from './render.ts'
 import { captions } from './captions.ts'
 import { initPhone } from './phone.ts'
@@ -10,7 +12,8 @@ import { newBreath, hear, sunTimes, metres } from './sensors.ts'
 
 // Accelerometer axes are undocumented: flip or swap here after a real-glasses check.
 const IMU = { lr: { axis: 'x' as 'x' | 'y' | 'z', sign: 1 }, ud: { axis: 'y' as 'x' | 'y' | 'z', sign: 1 }, full: 0.5 }
-const K = { settings: 'rhythm.settings.v1', history: 'rhythm.history.v1', demo: 'rhythm.demo.v1', timer: 'rhythm.timer.v1', sun: 'rhythm.sun.v1', walk: 'rhythm.walk.v1', meta: 'rhythm.meta.v1', intro: 'rhythm.intro.v1' }
+const K = { settings: 'rhythm.settings.v1', history: 'rhythm.history.v1', demo: 'rhythm.demo.v1', timer: 'rhythm.timer.v1', sun: 'rhythm.sun.v1', walk: 'rhythm.walk.v1', meta: 'rhythm.meta.v1', intro: 'rhythm.intro.v1', shared: 'rhythm.w.state' }
+const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/London'
 
 // Test hooks exist only in a VITE_RHYTHM_TEST=1 build. The release build compiles them away.
 const TEST = import.meta.env.VITE_RHYTHM_TEST === '1'
@@ -60,6 +63,8 @@ function save() {
     await store.write(K.timer, JSON.stringify(timer))
     await store.write(K.sun, sun ? JSON.stringify(sun) : '')
     await store.write(K.walk, walk ? JSON.stringify(walk) : '')
+    // Empty unless the widget is switched on, so nothing is sent otherwise.
+    await store.write(K.shared, __WIDGET__ && settings.widget ? widgetState(settings, day(), hist(), meta, timer, now(), zone()) : '')
   }).catch((e) => trouble(`Saving failed: ${String(e)}`))
   return saving
 }
@@ -101,7 +106,7 @@ function apply(next: m.Settings) { // saving never touches history, demo ticks i
   save(); draw()
 }
 async function resetAll() {
-  stopBreak(); void setMic(false)
+  stopBreak(); void setMic(false); track(false)
   settings = m.defaults(); real = {}; demo = {}; meta = { best: 0 }; timer = m.newTimer(settings); sun = null; walk = null
   ui = freshUi(); note = unseen = walkNote = problem = ''; noteUntil = confirmReset = 0
   m.setHour12(m.uses12h(settings.clock, country))
@@ -146,7 +151,7 @@ function menuItems(): Item[] {
       ...(ui.brk.mode === 'breathe' ? [[mic.on ? 'Breath mic: turn off' : 'Breath mic: turn on', () => void setMic(!micWant)] as Item] : []),
       ...(ui.brk.mode === 'stretch' && ui.brk.guided !== null ? [['Recalibrate motion', recalibrate] as Item] : []), ...seeTimer, home]
     case 'habits': return [[ui.heat ? 'Show list' : 'Show calendar', () => { ui.heat = !ui.heat; draw() }], [Date.now() < confirmReset ? 'Confirm reset today' : 'Reset today', resetToday],
-      ...(walk ? [['Walk: mark point', () => void walkStep('mark')], ['Walk: finish', () => void walkStep('end')], ['Walk: cancel', () => { walk = null; save(); draw() }]] as Item[] : [['Walk: start', () => void walkStep('start')] as Item]), ...seeTimer, home]
+      ...(walk ? [['Walk: mark point', () => void walkStep('mark')], ['Walk: finish', () => void walkStep('end')], ['Walk: cancel', () => { walk = null; track(false); save(); draw() }]] as Item[] : [['Walk: start', () => void walkStep('start')] as Item]), ...seeTimer, home]
     case 'evening': return [turn, ...(day().closed ? [['Reopen day', () => input('long')] as Item] : []), tickHabit, focusItem, ['Breathe now', breatheNow], ...seeTimer, home]
     default: return [turn, tickHabit, focusItem, ['Breathe now', breatheNow], ...seeTimer, home]
   }
@@ -287,7 +292,22 @@ function sound(pcm: Uint8Array) { // the frame is measured and dropped
 }
 
 // ---- walk: straight lines between the points you mark ----
-let walkBusy = false
+let walkBusy = false, tracking = false, savedTotal = 0
+function track(on: boolean) { // live fixes while a walk runs; marking by menu still works without them
+  if (on === tracking) return
+  tracking = on
+  if (on) void timeout(bridge.startAppLocationUpdates({ accuracy: AppLocationAccuracy.High, intervalMs: 5000, distanceFilter: 10 }), 4000, false).then((ok) => { if (!ok) tracking = false })
+  else void timeout(bridge.stopAppLocationUpdates(), 4000, false)
+}
+function moved(fix: { latitude: number; longitude: number; accuracy?: number }) {
+  if (!walk || !loaded || (fix.accuracy !== undefined && fix.accuracy > 50)) return
+  const at = { lat: fix.latitude, lon: fix.longitude }, step = metres(walk.at, at)
+  if (step < 8) return // standing still jitters
+  if (step > 1000) { walk = { ...walk, at }; return } // a jump is not walking
+  walk = { at, total: walk.total + step, since: walk.since }; walkNoteUntil = 0
+  if (walk.total - savedTotal >= 50) { savedTotal = walk.total; save() }
+  draw()
+}
 async function walkStep(step: 'start' | 'mark' | 'end') {
   if (walkBusy) return
   walkBusy = true
@@ -298,12 +318,12 @@ async function walkStep(step: 'start' | 'mark' | 'end') {
   if (!fix) return tell('No location fix')
   if (fix.accuracy !== undefined && fix.accuracy > 50) return tell('Weak GPS: try again')
   const at = { lat: fix.latitude, lon: fix.longitude }
-  if (step === 'start') { walk = { at, total: 0, since: now() }; save(); return tell('Walk started') }
+  if (step === 'start') { walk = { at, total: 0, since: now() }; savedTotal = 0; track(true); save(); return tell('Walk started') }
   if (!walk) return tell('No walk running')
   const total = walk.total + metres(walk.at, at)
   if (step === 'mark') { walk = { at, total, since: walk.since }; save(); return tell(`Marked: ${m.km(total)}`) }
   const d = day(), h = settings.habits.find((x) => /walk/i.test(x.label))
-  d.walkM = (d.walkM ?? 0) + Math.round(total); walk = null
+  d.walkM = (d.walkM ?? 0) + Math.round(total); walk = null; track(false)
   if (settings.walkTick && total >= 500 && h && !d.habits.includes(h.id)) { d.habits = [...d.habits, h.id]; ticked(d) }
   save(); tell(`Walked ${m.km(total)}`)
 }
@@ -480,7 +500,7 @@ function onEvent(e: HubEvent) {
   const sys = e.sysEvent
   const src = e.textEvent ?? sys ?? e.listEvent
   const type = src ? src.eventType ?? Ev.CLICK_EVENT : undefined // the SDK omits a zero value
-  if (type === Ev.SYSTEM_EXIT_EVENT || type === Ev.ABNORMAL_EXIT_EVENT) { ready = false; away = true; quiet(); void audio(false); return }
+  if (type === Ev.SYSTEM_EXIT_EVENT || type === Ev.ABNORMAL_EXIT_EVENT) { ready = false; away = true; quiet(); track(false); void audio(false); return }
   if (!loaded) return
   if (e.menuItemClickEvent) { menuItems()[(e.menuItemClickEvent.itemID ?? 0) - 1]?.[1](); return }
   if (sys?.imuData) return imu(sys.imuData)
@@ -554,6 +574,7 @@ async function main() {
   bridge.onLaunchSource((s) => { launch = s })
   bridge.onEvenHubEvent(onEvent)
   bridge.onDeviceStatusChanged(status)
+  bridge.onAppLocationChanged(moved)
   document.addEventListener('visibilitychange', () => { if (document.hidden && loaded) { quiet(); draw() } })
   const page0 = createPage() // the glasses show something even if storage or device calls hang
   await load()
@@ -563,6 +584,7 @@ async function main() {
   else if (launch === 'glassesMenu') { const s = m.smartScreen(settings, day(), timer, now()); if (s !== 'day') ui.screen = s }
   launch = ''
   finishTimer(false)
+  if (walk) { savedTotal = walk.total; track(true) }
   save()
   draw()
   if (TEST) Object.assign(window, { rhythmStats: stats })

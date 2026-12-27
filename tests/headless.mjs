@@ -221,6 +221,24 @@ if (process.env.SHOTS) { // phone page with demo data, for the docs
   await fresh(); await open(`${TODAY}T14:30:00`); await pg.check('#demo'); await wait(900); await pg.evaluate(() => scrollTo(0, 0)); await wait(200); await pg.screenshot({ path: path.join(process.env.SHOTS, 'phone-page.png') })
 }
 
+// 12. widget switches and live walk tracking
+await fresh(); await open(`${TODAY}T10:10:00`)
+check('widget is off by default and shares nothing', !(await raw('rhythm.w.state')))
+await pg.check('#widget'); await wait(600)
+const shared = await get('rhythm.w.state')
+check('switching it on writes the shared state', shared?.v === 1 && shared.n === 5 && shared.blocks.length === 11, JSON.stringify(shared)?.slice(0, 200))
+await chip('habits'); await event(TAP, {}, 600)
+check('a ticked habit reaches the shared state', (await get('rhythm.w.state')).done === 1)
+await pg.uncheck('#widget'); await wait(600)
+check('switching it off empties it', !(await raw('rhythm.w.state')))
+const at = (lat, accuracy = 8) => pg.evaluate((f) => window.EvenAppBridge.handleAppLocationChanged(f), { latitude: lat, longitude: -0.1, accuracy })
+await mock({ fix: fix(51.5) }); await menu(/Walk: start/)
+check('live location updates start with the walk', await pg.evaluate(() => window.__calls.some((c) => c[0] === 'startAppLocationUpdates')))
+await at(51.502); await at(51.5021, 300); await at(51.504); await wait(500)
+check('the distance counts up by itself', (await caps()).left.includes('445 m'), flat((await caps()).left))
+await mock({ fix: fix(51.506) }); await menu(/Walk: finish/)
+check('finishing saves it and stops the updates', (await get('rhythm.history.v1'))[TODAY].walkM > 600 && await pg.evaluate(() => window.__calls.some((c) => c[0] === 'stopAppLocationUpdates')))
+
 // 11. release bundle ignores test hooks
 await fresh(); await pg.goto(`${release.url}index.html`); await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('rhythm.intro.v1', '1') })
 await pg.goto('about:blank'); await pg.goto(`${release.url}#now=2031-01-01T07:00:00&demo=1&log=1`); await wait(1500)

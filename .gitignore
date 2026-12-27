@@ -6,3 +6,4 @@ out/
 shots/
 .v*/
 *.ehpk
+server/.state/
